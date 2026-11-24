@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#16224a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SubLingo">
+<title>SubLingo</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef1f8;--paper:#fff;--ink:#121a33;--muted:#5d6782;--line:#d9deeb;--band:#16224a;
+  --hl:#ffd23f;--hlInk:#1b1600;--blue:#2f5bea;--tr:#11703f;--soft:#e6eaf4;
+  --g0:#c8372d;--g1:#c27413;--g2:#1c8a4a;--g3:#2f5bea}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1222;--paper:#171e33;--ink:#e8ecf7;--muted:#8f9ab8;--line:#28314d;--band:#0a0f1d;--blue:#7d9bff;--tr:#8de0b0;--soft:#222b45}}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:hidden}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.top{background:var(--band);color:#fff;padding:calc(12px + env(safe-area-inset-top)) max(4vw,16px) 0}
+.row1{display:flex;align-items:center;gap:10px;flex-wrap:wrap;max-width:760px;margin:0 auto}
+.logo{display:flex;align-items:center;gap:9px;font-weight:800;font-size:19px}
+.logo img{width:30px;height:30px;border-radius:8px}
+.chips{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.chip{background:rgba(255,255,255,.1);border-radius:99px;padding:3px 10px;font-size:13px;white-space:nowrap}
+.chip.due b{color:#ff9d94}
+.dot{width:9px;height:9px;border-radius:50%;background:#8f9ab8;display:inline-block}
+.dot.ok{background:#4ade80}.dot.bad{background:#f87171}.dot.busy{background:var(--hl)}
+nav{display:flex;max-width:760px;margin:10px auto 0}
+nav button{flex:1;background:none;border:0;color:#aab4d4;min-height:46px;font-weight:600;border-bottom:3px solid transparent;font-size:15px}
+nav button[aria-selected=true]{color:#fff;border-color:var(--hl)}
+main{max-width:760px;margin:0 auto;padding:16px max(4vw,14px) calc(30px + env(safe-area-inset-bottom))}
+.note{font-size:14px;color:var(--muted);margin:0 0 12px}
+.banner{background:var(--paper);border:1px solid var(--line);border-left:4px solid var(--hl);border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:15px}
+.banner button{border:0;background:none;color:var(--blue);font-weight:700;padding:0;text-decoration:underline}
+.modes{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px;scrollbar-width:none}
+.modes button{flex:none;min-height:40px;border:1px solid var(--line);background:var(--paper);border-radius:99px;padding:6px 14px;font-size:14px;font-weight:600}
+.modes button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.bar{height:6px;background:var(--line);border-radius:99px;overflow:hidden;margin-bottom:12px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--hl));transition:width .3s}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:clamp(20px,5vw,40px);min-height:min(56vh,480px);display:flex;flex-direction:column;box-shadow:0 18px 50px -24px rgba(18,26,51,.35)}
+.front{text-align:center;margin:auto 0}
+.word{font-size:clamp(34px,9vw,52px);font-weight:800;line-height:1.08;letter-spacing:-.02em;overflow-wrap:anywhere}
+.ph{color:var(--blue);font-size:17px;margin-top:4px}
+.say{border:0;background:var(--soft);border-radius:14px;min-width:50px;min-height:46px;font-size:19px;margin-top:10px}
+.say.big{font-size:46px;padding:18px 32px;border-radius:26px}
+.sent{font-size:clamp(17px,4.6vw,20px);line-height:1.6;margin-top:18px}
+mark{background:var(--hl);color:var(--hlInk);border-radius:4px;padding:0 3px}
+.blank{display:inline-block;min-width:80px;border-bottom:3px solid var(--hl);color:transparent}
+.q{color:var(--muted);font-size:15px;margin-top:14px}
+.ans{display:block;width:min(100%,300px);margin:18px auto 0;font-size:18px;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);text-align:center}
+.ans.ok{border-color:var(--g2)}.ans.bad{border-color:var(--g0)}
+.back{border-top:2px dashed var(--line);margin-top:22px;padding-top:18px}
+.mean{font-size:clamp(22px,6vw,28px);font-weight:700}
+.ex{color:var(--muted);margin-top:4px}.oth{font-size:14px;color:var(--muted);margin-top:8px}
+.tr{color:var(--tr);margin-top:8px}.src{font-size:14px;margin-top:10px}.src a{color:var(--blue)}
+.dock{position:sticky;bottom:0;padding:12px 0 calc(12px + env(safe-area-inset-bottom));background:linear-gradient(rgba(0,0,0,0),var(--bg) 30%)}
+.flip{width:100%;min-height:56px;border:0;border-radius:16px;background:var(--ink);color:var(--paper);font-weight:700;font-size:17px}
+.grades{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.grades button{border:0;border-radius:14px;min-height:60px;color:#fff;font-weight:700;font-size:15px;line-height:1.2}
+.grades small{display:block;font-weight:500;font-size:12px;opacity:.9}
+.done{text-align:center;padding:40px 6px;color:var(--muted)}
+.done h2{color:var(--ink);font-size:23px;margin:0 0 8px}
+.btn{min-height:46px;border:0;border-radius:12px;padding:10px 18px;font-weight:700;background:var(--blue);color:#fff}
+.btn.ghost{background:var(--paper);color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.5}
+.search,.in{width:100%;min-height:46px;border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--paper);font-size:16px}
+textarea.in{min-height:90px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+.panel h3{margin:0 0 6px;font-size:18px}.panel p{margin:0 0 10px;color:var(--muted);font-size:15px}
+.panel ol{margin:0 0 10px;padding-left:20px;color:var(--muted);font-size:15px}
+.grid{display:grid;gap:8px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.found{background:var(--soft);border-radius:12px;padding:12px;font-size:15px}
+.found b{font-size:18px}
+.item{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:8px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px}
+.item .w{font-weight:700;font-size:17px}.item .p{color:var(--blue);font-size:13px;margin-left:6px;font-weight:500}
+.item .s{color:var(--muted);font-size:14px;grid-column:1/-1}
+.item .d{font-size:13px;color:var(--muted);text-align:right;white-space:nowrap}.item .d.now{color:var(--g0);font-weight:700}
+.del{border:0;background:none;color:var(--muted);min-width:44px;min-height:40px;font-size:13px;justify-self:end}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;z-index:9}
+.toast.on{opacity:1}
+.modal{position:fixed;inset:0;background:rgba(5,8,18,.55);display:grid;place-items:center;padding:16px;z-index:8}
+.modal[hidden]{display:none}
+.modal>div{background:var(--paper);border-radius:18px;padding:20px;max-width:360px;width:100%}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="row1">
+    <div class="logo"><img src="icons/icon-192.png" alt="">SubLingo</div>
+    <div class="chips" id="chips"></div>
+  </div>
+  <nav>
+    <button data-tab="study" aria-selected="true">Ôn tập</button>
+    <button data-tab="list" aria-selected="false">Từ của tôi</button>
+    <button data-tab="settings" aria-selected="false">Đồng bộ</button>
+  </nav>
+</header>
+
+<main>
+  <section id="study">
+    <div class="banner" id="setupBanner" hidden>Chưa kết nối với máy tính. <button id="goSetup">Thiết lập đồng bộ</button> để tự nhận từ bạn lưu từ extension.</div>
+    <div class="modes" id="modes">
+      <button data-mode="meaning">Nhìn từ → nhớ nghĩa</button>
+      <button data-mode="listen">Nghe → nhớ từ</button>
+      <button data-mode="cloze">Điền từ vào câu</button>
+    </div>
+    <div class="bar"><i id="prog"></i></div>
+    <div id="cardArea"></div>
+  </section>
+
+  <section id="list" hidden>
+    <div class="panel">
+      <h3>Tra &amp; thêm từ</h3>
+      <form class="grid" id="lookForm">
+        <input class="in" id="lWord" placeholder="Từ hoặc cụm từ tiếng Anh" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+        <input class="in" id="lSent" placeholder="Câu chứa từ đó (để lấy nghĩa đúng ngữ cảnh)" autocomplete="off" autocapitalize="off">
+        <button class="btn" type="submit" id="lBtn">Tra nghĩa</button>
+      </form>
+      <div id="lResult"></div>
+    </div>
+    <input class="search" id="search" type="search" placeholder="Tìm trong từ đã lưu…">
+    <div id="items"></div>
+  </section>
+
+  <section id="settings" hidden>
+    <div class="panel">
+      <h3>Đồng bộ tự động với máy tính</h3>
+      <p id="syncText">Chưa kết nối.</p>
+      <div class="grid">
+        <input class="in" id="token" type="password" placeholder="Dán GitHub token (giống token trong extension)" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </div>
+      <div class="acts">
+        <button class="btn" id="saveToken">Lưu &amp; đồng bộ</button>
+        <button class="btn ghost" id="syncNow">⟳ Đồng bộ ngay</button>
+        <button class="btn ghost" id="logout">Ngắt kết nối</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>Cài như app</h3>
+      <ol>
+        <li><b>iPhone (Safari):</b> bấm nút Chia sẻ ⬆, chọn <b>Thêm vào MH chính</b>.</li>
+        <li><b>Android (Chrome):</b> bấm ⋮, chọn <b>Thêm vào màn hình chính</b> hoặc <b>Cài đặt ứng dụng</b>.</li>
+      </ol>
+    </div>
+    <div class="panel">
+      <h3>Sao lưu thủ công</h3>
+      <p>Không cần nếu đã bật đồng bộ. Dán JSON từ nút “Sao lưu JSON” của extension để nhập, hoặc sao chép dữ liệu ra.</p>
+      <textarea class="in" id="paste" placeholder='{"word": {...}}'></textarea>
+      <div class="acts">
+        <button class="btn ghost" id="importBtn">Nhập</button>
+        <label class="btn ghost" for="file" style="display:inline-flex;align-items:center">Chọn file</label>
+        <input id="file" type="file" accept=".json,application/json" hidden>
+        <button class="btn ghost" id="copyBtn">Sao chép dữ liệu</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="modal" id="modal" hidden><div><div id="modalText"></div><div class="acts" style="justify-content:flex-end"><button class="btn ghost" id="mNo">Huỷ</button><button class="btn" id="mYes" style="background:var(--g0)">Xoá</button></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="sync-core.js"></script>
+<script>
+{
+const DAY = 864e5, MIN = 6e4;
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const LS = k => 'sublingo-' + k;
+function load(k, d) { try { const v = localStorage.getItem(LS(k)); return v == null ? d : JSON.parse(v); } catch { return d; } }
+function store(k, v) { try { localStorage.setItem(LS(k), JSON.stringify(v)); } catch {} }
+
+let words = load('words', {}), deleted = load('deleted', {}), token = load('token', ''), gistId = load('gistId', '');
+let mode = load('mode', 'meaning');
+let queue = [], cur = null, flipped = false, doneN = 0, total = 0, typed = null, typedOk = false;
+
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2600); }
+
+function normalize(k, w) {
+  if (!w || typeof w !== 'object' || !w.word) return null;
+  const s = w.srs || {};
+  return { ...w, key: String(w.key || k).toLowerCase(), word: String(w.word), meaning: String(w.meaning || ''),
+    forms: Array.isArray(w.forms) ? w.forms.map(String) : [], added: +w.added || Date.now(),
+    srs: { due: +s.due || Date.now(), interval: +s.interval || 0, ease: +s.ease || 2.5, reps: +s.reps || 0, lapses: +s.lapses || 0 } };
+}
+function persist() { store('words', words); store('deleted', deleted); queueSync(); }
+function putWord(w) { w.mod = Date.now(); words[w.key] = w; delete deleted[w.key]; persist(); }
+function removeWord(k) { delete words[k]; deleted[k] = Date.now(); persist(); }
+
+/* ---------- đồng bộ ---------- */
+let syncing = false, syncAgain = false, syncTimer = 0, lastSync = load('lastSync', null);
+function syncUI(state, text) {
+  const dot = state === 'ok' ? 'ok' : state === 'bad' ? 'bad' : state === 'busy' ? 'busy' : '';
+  stats(dot);
+  $('syncText').textContent = text;
+  $('setupBanner').hidden = !!token;
+}
+function describeLast() {
+  if (!token) return 'Chưa kết nối. Dán GitHub token (cùng token đã dán trong extension trên máy tính) rồi bấm Lưu & đồng bộ.';
+  if (!lastSync) return 'Đã có token, chưa đồng bộ lần nào.';
+  const t = new Date(lastSync.time).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' });
+  return lastSync.ok ? `✓ Đã đồng bộ ${lastSync.count} từ lúc ${t}. Tự đồng bộ khi mở app và sau mỗi lần ôn.` : `✕ Lỗi lúc ${t}: ${lastSync.error}`;
+}
+async function sync() {
+  if (!token) { syncUI('', describeLast()); return; }
+  if (syncing) { syncAgain = true; return; }
+  if (!navigator.onLine) { syncUI('bad', 'Đang offline – sẽ đồng bộ khi có mạng.'); return; }
+  syncing = true; syncUI('busy', 'Đang đồng bộ…');
+  try {
+    const r = await SubLingoSync.sync({
+      token, gistId,
+      setGistId: async id => { gistId = id; store('gistId', id); },
+      getLocal: async () => ({ words, deleted }),
+      setLocal: async d => {
+        words = {}; for (const [k, w] of Object.entries(d.words)) { const n = normalize(k, w); if (n) words[n.key] = n; }
+        deleted = d.deleted; store('words', words); store('deleted', deleted);
+      }
+    });
+    lastSync = { ok: true, time: Date.now(), count: r.count };
+  } catch (e) { lastSync = { ok: false, time: Date.now(), error: String(e.message || e) }; }
+  store('lastSync', lastSync);
+  syncing = false;
+  syncUI(lastSync.ok ? 'ok' : 'bad', describeLast());
+  if (!$('list').hidden) list();
+  if (!cur && !$('study').hidden) build(false);
+  if (syncAgain) { syncAgain = false; queueSync(); }
+}
+function queueSync() { clearTimeout(syncTimer); if (token) syncTimer = setTimeout(sync, 2500); }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); else if (syncTimer) { clearTimeout(syncTimer); sync(); } });
+addEventListener('online', sync);
+setInterval(() => { if (document.visibilityState === 'visible') sync(); }, 3 * 60e3);
+
+$('token').value = token;
+$('saveToken').onclick = () => {
+  const t = $('token').value.trim();
+  if (!t) { toast('Hãy dán token'); return; }
+  if (t !== token) { gistId = ''; store('gistId', ''); }
+  token = t; store('token', t); sync();
+};
+$('syncNow').onclick = sync;
+$('logout').onclick = () => { token = ''; gistId = ''; store('token', ''); store('gistId', ''); $('token').value = ''; lastSync = null; store('lastSync', null); syncUI('', describeLast()); };
+$('goSetup').onclick = () => tab('settings');
+
+/* ---------- lịch ôn (giống extension) ---------- */
+function schedule(srs, g) {
+  let { interval = 0, ease = 2.5, reps = 0, lapses = 0 } = srs;
+  if (g === 0) return { interval: 0, ease: Math.max(1.3, ease - .2), reps: 0, lapses: lapses + 1, due: Date.now() + 10 * MIN };
+  if (g === 1) { interval = reps === 0 ? 1 : Math.max(1, Math.round(interval * 1.2)); ease = Math.max(1.3, ease - .15); }
+  else if (g === 2) interval = reps === 0 ? 1 : reps === 1 ? 3 : Math.max(interval + 1, Math.round(interval * ease));
+  else { interval = reps === 0 ? 4 : Math.max(interval + 2, Math.round(Math.max(interval, 1) * ease * 1.3)); ease += .15; }
+  return { interval, ease, reps: reps + 1, lapses, due: Date.now() + interval * DAY };
+}
+function fmt(due) {
+  const ms = due - Date.now();
+  if (ms < 60 * MIN) return Math.max(1, Math.round(ms / MIN)) + ' phút';
+  const d = Math.round(ms / DAY);
+  return d < 30 ? d + ' ngày' : d < 365 ? Math.round(d / 30) + ' tháng' : (d / 365).toFixed(1) + ' năm';
+}
+function speak(text) {
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = .9;
+    const vs = speechSynthesis.getVoices();
+    const v = vs.find(v => /^en[-_]US/i.test(v.lang)) || vs.find(v => /^en/i.test(v.lang));
+    if (v) u.voice = v;
+    speechSynthesis.speak(u);
+  } catch { toast('Máy này không hỗ trợ phát âm'); }
+}
+
+let dotState = '';
+function stats(dot) {
+  if (dot !== undefined) dotState = dot;
+  const all = Object.values(words), now = Date.now();
+  const due = all.filter(w => w.srs.due <= now).length, learned = all.filter(w => w.srs.interval >= 21).length;
+  $('chips').innerHTML = `<span class="chip due">Cần ôn <b>${due}</b></span><span class="chip">Tổng <b>${all.length}</b></span><span class="chip">Thuộc <b>${learned}</b></span>` +
+    (token ? `<span class="chip" title="Trạng thái đồng bộ"><span class="dot ${dotState}"></span></span>` : '');
+}
+
+/* ---------- ôn tập ---------- */
+function build(cram) {
+  const now = Date.now();
+  let l = Object.values(words);
+  l = cram ? l.sort(() => Math.random() - .5).slice(0, 20) : l.filter(w => w.srs.due <= now).sort((a, b) => a.srs.due - b.srs.due);
+  queue = l.map(w => w.key); doneN = 0; total = queue.length; next();
+}
+function next() {
+  $('prog').style.width = (total ? doneN / total * 100 : 0) + '%';
+  while (queue.length && !words[queue[0]]) queue.shift();
+  if (!queue.length) { cur = null; done(); stats(); return; }
+  cur = words[queue[0]]; flipped = false; typed = null; card(); stats();
+  if (mode === 'listen') speak(cur.word);
+}
+function forms(w) { return [...new Set([...(w.forms || []), w.word.toLowerCase()])].filter(Boolean).sort((a, b) => b.length - a.length); }
+function marked(w, blank) {
+  const s = esc(w.sentence || '');
+  for (const f of forms(w)) {
+    const re = new RegExp('(^|[^\\p{L}\\p{N}])(' + escRe(esc(f)) + ')(?=$|[^\\p{L}\\p{N}])', 'giu');
+    if (re.test(s)) return { html: s.replace(re, (m, a, b) => a + (blank ? `<span class="blank">${'_'.repeat(Math.max(3, b.length))}</span>` : `<mark>${b}</mark>`)), found: true };
+  }
+  return { html: s, found: false };
+}
+function card() {
+  const w = cur;
+  let front;
+  if (mode === 'meaning') {
+    front = `<div class="word">${esc(w.word)}</div>${w.phonetic ? `<div class="ph">${esc(w.phonetic)}</div>` : ''}
+      <button class="say" data-say aria-label="Phát âm">🔊</button>
+      ${w.sentence ? `<div class="sent">${marked(w, false).html}</div>` : ''}${flipped ? '' : '<div class="q">Từ này nghĩa là gì trong câu?</div>'}`;
+  } else if (mode === 'listen') {
+    front = flipped ? '' : `<button class="say big" data-say aria-label="Nghe lại">🔊</button><div class="q">Nghe và nhớ lại: từ gì, nghĩa là gì?</div>`;
+  } else {
+    const m = marked(w, true);
+    front = `${m.found ? `<div class="sent">${m.html}</div>` : `<div class="q">Gợi ý: bắt đầu bằng <b>${esc(w.word[0])}</b>, ${w.word.length} ký tự</div>`}
+      <div class="q">Nghĩa: <b style="color:var(--ink)">${esc(w.meaning)}</b></div>
+      <input class="ans${typed == null ? '' : typedOk ? ' ok' : ' bad'}" id="ans" placeholder="Gõ từ tiếng Anh" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" ${typed == null ? '' : 'disabled'} value="${esc(typed || '')}">`;
+  }
+  const url = w.source && /^https:\/\//.test(w.source.url || '') ? w.source.url : '';
+  const back = !flipped ? '' : `<div class="back">
+    ${mode !== 'meaning' ? `<div class="word" style="font-size:34px">${esc(w.word)} <button class="say" data-say aria-label="Phát âm">🔊</button></div>${w.phonetic ? `<div class="ph">${esc(w.phonetic)}</div>` : ''}` : ''}
+    <div class="mean">${esc(w.meaning)}</div>
+    ${w.explain ? `<div class="ex">${esc(w.explain)}</div>` : ''}
+    ${w.meanings ? `<div class="oth">${esc(w.meanings)}</div>` : ''}
+    ${w.sentence && mode !== 'meaning' ? `<div class="sent" style="font-size:17px">${marked(w, false).html}</div>` : ''}
+    ${w.sentenceTr ? `<div class="tr">${esc(w.sentenceTr)}</div>` : ''}
+    ${url ? `<div class="src"><a href="${esc(url)}" target="_blank" rel="noopener">▶ Xem lại trong video${w.source.title ? ': ' + esc(w.source.title) : ''}</a></div>` : ''}
+  </div>`;
+  const dock = flipped
+    ? `<div class="grades">${[['Quên', 0], ['Khó', 1], ['Nhớ', 2], ['Dễ', 3]].map(([t, g]) => `<button style="background:var(--g${g})" data-g="${g}">${t}<small>${fmt(schedule(w.srs, g).due)}</small></button>`).join('')}</div>`
+    : `<button class="flip" id="flip">Hiện đáp án</button>`;
+  $('cardArea').innerHTML = `<div class="card"><div class="front">${front}</div>${back}</div><div class="dock">${dock}</div>`;
+  $('cardArea').querySelectorAll('[data-say]').forEach(b => b.onclick = () => speak(w.word));
+  $('cardArea').querySelectorAll('[data-g]').forEach(b => b.onclick = () => grade(+b.dataset.g));
+  const f = $('flip'); if (f) f.onclick = flip;
+  const a = $('ans'); if (a && typed == null) a.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); flip(); } });
+}
+function flip() {
+  if (!cur || flipped) return;
+  if (mode === 'cloze' && typed == null) { const a = $('ans'); typed = a ? a.value.trim() : ''; typedOk = !!typed && forms(cur).includes(typed.toLowerCase()); }
+  flipped = true; card(); speak(cur.word);
+}
+function grade(g) {
+  if (!cur || !flipped || !words[cur.key]) return;
+  const w = { ...words[cur.key], srs: schedule(words[cur.key].srs, g) };
+  queue.shift();
+  if (g === 0) queue.push(w.key); else doneN++;
+  putWord(w); next();
+}
+function done() {
+  const all = Object.values(words);
+  const nd = all.map(w => w.srs.due).filter(d => d > Date.now()).sort((a, b) => a - b)[0];
+  $('cardArea').innerHTML = all.length
+    ? `<div class="card"><div class="done"><h2>Xong rồi, không còn từ nào cần ôn</h2><p>${nd ? 'Lượt ôn tiếp theo sau ' + fmt(nd) + '.' : ''}</p><button class="btn" id="cram">Ôn thêm 20 từ ngẫu nhiên</button></div></div>`
+    : `<div class="card"><div class="done"><h2>Chưa có từ nào</h2><p>Bật đồng bộ ở tab <b>Đồng bộ</b> để nhận các từ bạn lưu trên máy tính, hoặc tra &amp; thêm từ ở tab <b>Từ của tôi</b>.</p></div></div>`;
+  const c = $('cram'); if (c) c.onclick = () => build(true);
+}
+$('modes').querySelectorAll('button').forEach(b => {
+  b.setAttribute('aria-pressed', b.dataset.mode === mode);
+  b.onclick = () => {
+    mode = b.dataset.mode; store('mode', mode);
+    $('modes').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    if (cur) { flipped = false; typed = null; card(); if (mode === 'listen') speak(cur.word); }
+  };
+});
+
+/* ---------- tra từ (Google Dịch + từ điển Anh-Anh) ---------- */
+async function gt(q, withDict) {
+  const p = new URLSearchParams({ client: 'gtx', sl: 'en', tl: 'vi', hl: 'vi', q });
+  const r = await fetch('https://translate.googleapis.com/translate_a/single?' + p + '&dt=t' + (withDict ? '&dt=bd' : ''));
+  if (!r.ok) throw new Error('Không tra được (HTTP ' + r.status + ')');
+  const d = await r.json();
+  return { text: (d[0] || []).map(x => (x && x[0]) || '').join('').trim(),
+    dict: Array.isArray(d[1]) ? d[1].map(e => ({ pos: e[0] || '', terms: (e[1] || []).slice(0, 6) })) : [] };
+}
+async function phon(w) {
+  try { const r = await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(w)); if (!r.ok) return '';
+    const e = (await r.json())[0]; return e.phonetic || ((e.phonetics || []).find(p => p.text) || {}).text || ''; } catch { return ''; }
+}
+let found = null;
+$('lookForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const text = $('lWord').value.trim(), sentence = $('lSent').value.trim();
+  if (!text) return;
+  $('lBtn').disabled = true; $('lBtn').textContent = 'Đang tra…';
+  try {
+    const single = !/\s/.test(text);
+    const [wt, st, ph] = await Promise.all([gt(text, true), sentence ? gt(sentence, false) : null, single ? phon(text.toLowerCase()) : '']);
+    let meaning = wt.text;
+    if (st) {
+      const s = st.text.toLowerCase();
+      let best = null;
+      for (const c of [...wt.dict.flatMap(x => x.terms), wt.text]) if (c && c.length > 1 && s.includes(c.toLowerCase()) && (!best || c.length > best.length)) best = c;
+      if (best) meaning = best;
+    }
+    const meanings = wt.dict.filter(x => x.terms.length).map(x => x.pos + ': ' + x.terms.slice(0, 4).join(', ')).join(' | ');
+    found = { key: text.toLowerCase(), word: text, phonetic: ph, meaning, meanings, sentence, sentenceTr: st ? st.text : '', forms: [text.toLowerCase()] };
+    const saved = !!words[found.key];
+    $('lResult').innerHTML = `<div class="found" style="margin-top:10px"><b>${esc(text)}</b> <span style="color:var(--blue)">${esc(ph)}</span>
+      <button class="say" style="margin:0 0 0 6px;min-height:36px" id="lSay">🔊</button>
+      <div style="font-size:19px;font-weight:700;margin-top:6px">${esc(meaning)}</div>
+      ${meanings ? `<div class="oth">${esc(meanings)}</div>` : ''}${st ? `<div class="tr">${esc(st.text)}</div>` : ''}
+      <div class="grid" style="margin-top:10px"><input class="in" id="lMean" value="${esc(meaning)}" aria-label="Sửa nghĩa trước khi lưu"></div>
+      <div class="acts"><button class="btn" id="lSave">${saved ? 'Cập nhật từ' : '+ Lưu từ'}</button></div></div>`;
+    $('lSay').onclick = () => speak(text);
+    $('lSave').onclick = () => {
+      const old = words[found.key];
+      putWord(normalize(found.key, { ...(old || {}), ...found, meaning: $('lMean').value.trim() || found.meaning, srs: old ? old.srs : undefined, added: old ? old.added : Date.now() }));
+      toast('Đã lưu “' + found.word + '”'); $('lResult').innerHTML = ''; $('lookForm').reset(); list(); stats();
+    };
+  } catch (err) { $('lResult').innerHTML = `<p class="note" style="margin-top:10px">${esc(err.message)}</p>`; }
+  $('lBtn').disabled = false; $('lBtn').textContent = 'Tra nghĩa';
+});
+
+/* ---------- danh sách ---------- */
+function list() {
+  const q = $('search').value.trim().toLowerCase(), now = Date.now();
+  const all = Object.values(words).filter(w => !q || [w.word, w.meaning, w.sentence].join(' ').toLowerCase().includes(q)).sort((a, b) => b.added - a.added);
+  $('items').innerHTML = all.length ? all.map(w => `<div class="item">
+      <div><span class="w">${esc(w.word)}</span><span class="p">${esc(w.phonetic || '')}</span></div>
+      <div class="d${w.srs.due <= now ? ' now' : ''}">${w.srs.due <= now ? 'Đến hạn' : 'sau ' + fmt(w.srs.due)}</div>
+      <div>${esc(w.meaning)}</div><button class="del" data-del="${esc(w.key)}" aria-label="Xoá ${esc(w.word)}">Xoá</button>
+      ${w.sentence ? `<div class="s">${marked(w, false).html}</div>` : ''}</div>`).join('')
+    : `<p class="note" style="margin-top:12px">${q ? 'Không tìm thấy từ nào.' : 'Chưa có từ nào.'}</p>`;
+  $('items').querySelectorAll('[data-del]').forEach(b => b.onclick = () => ask(`Xoá từ “${esc(words[b.dataset.del].word)}”? Từ này cũng sẽ bị xoá trên máy tính khi đồng bộ.`, () => { removeWord(b.dataset.del); stats(); list(); }));
+}
+$('search').addEventListener('input', list);
+let onYes = null;
+function ask(html, fn) { $('modalText').innerHTML = html; onYes = fn; $('modal').hidden = false; }
+$('mNo').onclick = () => { $('modal').hidden = true; };
+$('mYes').onclick = () => { $('modal').hidden = true; if (onYes) onYes(); };
+
+/* ---------- sao lưu thủ công ---------- */
+function importData(text) {
+  let data; try { data = JSON.parse(text); } catch { toast('Không phải JSON hợp lệ'); return; }
+  if (data && data.words) data = data.words;
+  let n = 0;
+  for (const [k, raw] of Object.entries(data || {})) {
+    const w = normalize(k, raw); if (!w) continue;
+    const old = words[w.key];
+    if (old && (old.srs.reps > w.srs.reps || (old.srs.reps === w.srs.reps && old.srs.due >= w.srs.due))) continue;
+    w.mod = Date.now(); words[w.key] = w; delete deleted[w.key]; n++;
+  }
+  persist(); stats(); list(); if (!cur) build(false);
+  toast(n ? `Đã nhập ${n} từ` : 'Không có từ mới');
+}
+$('importBtn').onclick = () => importData($('paste').value);
+$('file').onchange = async e => { const f = e.target.files[0]; if (f) importData(await f.text()); e.target.value = ''; };
+$('copyBtn').onclick = async () => {
+  const t = JSON.stringify(words, null, 2);
+  try { await navigator.clipboard.writeText(t); toast('Đã sao chép'); } catch { $('paste').value = t; toast('Đã đặt dữ liệu vào ô ở trên'); }
+};
+
+/* ---------- tabs + khởi động ---------- */
+function tab(name) {
+  document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === name));
+  for (const s of ['study', 'list', 'settings']) $(s).hidden = s !== name;
+  if (name === 'list') list();
+  if (name === 'study' && !cur) build(false);
+  scrollTo(0, 0);
+}
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => tab(b.dataset.tab));
+document.addEventListener('keydown', e => {
+  if ($('study').hidden || !cur || (e.target.tagName === 'INPUT' && !e.target.disabled)) return;
+  if (!flipped && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); flip(); }
+  else if (flipped && /^[1-4]$/.test(e.key)) grade(+e.key - 1);
+});
+
+syncUI(lastSync ? (lastSync.ok ? 'ok' : 'bad') : '', describeLast());
+build(false);
+sync();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (speechSynthesis && speechSynthesis.getVoices) speechSynthesis.getVoices();
+}
+</script>
+</body>
+</html>
