@@ -91,6 +91,8 @@ textarea.in{min-height:90px}
 .modal[hidden]{display:none}
 .modal>div{background:var(--paper);border-radius:18px;padding:20px;max-width:360px;width:100%}
 /* ---- video ---- */
+.addv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:10px 0 2px}
+.ctrl button.dub[aria-pressed=true]{background:#e5484d;border-color:#e5484d;color:#fff}
 .vhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px}
 .vhead h2{margin:0;font-size:22px}
 .vcard{display:grid;grid-template-columns:132px minmax(0,1fr);gap:12px;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:10px;margin-top:10px;cursor:pointer;text-align:left;width:100%}
@@ -158,6 +160,10 @@ body.playing .top{display:none}
 <main>
   <section id="videos">
     <div class="vhead"><h2>Video của tôi</h2><button class="btn ghost" id="vRefresh">⟳ Làm mới</button></div>
+    <form class="addv" id="vAdd">
+      <input class="in" id="vUrl" type="url" inputmode="url" placeholder="Dán link YouTube để học video mới" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button class="btn" id="vAddBtn" type="submit">Thêm</button>
+    </form>
     <p class="note" id="vNote"></p>
     <div id="vList"></div>
   </section>
@@ -227,6 +233,7 @@ body.playing .top{display:none}
 <section id="player" hidden></section>
 <div class="sheet" id="sheet" hidden><div class="sheetIn" id="sheetIn"></div></div>
 <script src="sync-core.js"></script>
+<script src="captions.js"></script>
 <script>
 {
 const DAY = 864e5, MIN = 6e4;
@@ -323,7 +330,15 @@ function fmt(due) {
   const d = Math.round(ms / DAY);
   return d < 30 ? d + ' ngày' : d < 365 ? Math.round(d / 30) + ' tháng' : (d / 365).toFixed(1) + ' năm';
 }
+// Âm thanh dùng chung (một thẻ audio, mở khoá bằng lần chạm đầu tiên – cần cho app Android/WebView)
+const sharedAudio = new Audio();
+const ttsUrl = (text, tl) => 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=' + encodeURIComponent(tl) + '&q=' + encodeURIComponent(text.slice(0, 190));
 function speak(text) {
+  if (!('speechSynthesis' in window)) { // WebView Android không có giọng đọc của trình duyệt → dùng giọng Google
+    sharedAudio.src = ttsUrl(text, 'en'); sharedAudio.playbackRate = 0.95;
+    sharedAudio.play().catch(() => toast('Không phát được âm thanh'));
+    return;
+  }
   try {
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = .9;
@@ -546,7 +561,8 @@ document.addEventListener('keydown', e => {
 });
 
 window.SL = {
-  lookup, saveFound, speak, toast, esc, escRe, tab,
+  lookup, saveFound, speak, toast, esc, escRe, tab, sharedAudio, ttsUrl,
+  isApp: !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()),
   token: () => token, gh: SubLingoSync.gh,
   savedSet: () => { const s = new Set(); for (const w of Object.values(words)) { s.add(w.key); (w.forms || []).forEach(f => s.add(f)); } return s; }
 };

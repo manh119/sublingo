@@ -62,6 +62,117 @@ async function refresh() {
 }
 $('vRefresh').onclick = refresh;
 
+/* ================= THÊM VIDEO BẰNG LINK (app Android: lấy phụ đề trực tiếp từ YouTube) ================= */
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function parseVideoId(s) {
+  const m = String(s || '').match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/) || String(s || '').trim().match(/^([\w-]{11})$/);
+  return m ? m[1] : '';
+}
+
+async function fetchYouTubeTranscript(id) {
+  // 1) trang xem video → khoá API innertube
+  const html = await (await fetch('https://www.youtube.com/watch?v=' + id + '&hl=en&persist_hl=1')).text();
+  const key = (html.match(/"INNERTUBE_API_KEY":"([^"]+)"/) || [])[1];
+  let title = ((html.match(/<meta name="title" content="([^"]*)"/) || [])[1] || '').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"');
+  let tracks = null;
+  // 2) hỏi danh sách phụ đề bằng client ANDROID (không cần mã xác thực trình duyệt)
+  if (key) {
+    try {
+      const r = await fetch('https://www.youtube.com/youtubei/v1/player?key=' + key + '&prettyPrint=false', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ context: { client: { clientName: 'ANDROID', clientVersion: '20.10.38', hl: 'en' } }, videoId: id })
+      });
+      const pr = await r.json();
+      tracks = pr.captions && pr.captions.playerCaptionsTracklistRenderer && pr.captions.playerCaptionsTracklistRenderer.captionTracks;
+      if (pr.videoDetails && pr.videoDetails.title) title = pr.videoDetails.title;
+    } catch {}
+  }
+  // 3) dự phòng: danh sách phụ đề nằm sẵn trong trang
+  if (!tracks) {
+    const m = html.match(/"captionTracks":(\[.*?\])/);
+    if (m) try { tracks = JSON.parse(m[1]); } catch {}
+  }
+  if (!tracks || !tracks.length) throw new Error('Video này không có phụ đề (hoặc YouTube chặn lấy phụ đề).');
+  const en = tracks.find(t => /^en/i.test(t.languageCode) && t.kind !== 'asr') || tracks.find(t => /^en/i.test(t.languageCode));
+  if (!en) throw new Error('Video này không có phụ đề tiếng Anh.');
+  const url = en.baseUrl.replace(/&fmt=[^&]*/, '');
+  const xml = await (await fetch(url)).text();
+  const cues = SubLingoCaptions.parse(xml);
+  if (!cues.length) throw new Error('Không đọc được phụ đề của video này.');
+  return { title: title || id, lang: en.languageCode, kind: en.kind || '', cues };
+}
+
+let lastTr = 0;
+async function gtText(q) {
+  const wait = lastTr + 350 - Date.now(); if (wait > 0) await sleep(wait);
+  lastTr = Date.now();
+  const p = new URLSearchParams({ client: 'gtx', sl: 'en', tl: 'vi', q });
+  for (const host of ['https://translate.googleapis.com', 'https://translate.google.com']) {
+    try {
+      const r = await fetch(host + '/translate_a/single?' + p + '&dt=t');
+      if (r.status === 429) { await sleep(1500); continue; }
+      if (!r.ok) continue;
+      const d = await r.json();
+      return (d[0] || []).map(x => (x && x[0]) || '').join('');
+    } catch {}
+  }
+  throw new Error('Google đang giới hạn lượt dịch, thử lại sau ít phút');
+}
+async function translateGroup(chunk) {
+  const lines = (await gtText(chunk.map(c => c.t).join('\n'))).split('\n').map(s => s.trim());
+  while (lines.length > chunk.length && lines[lines.length - 1] === '') lines.pop();
+  if (lines.length === chunk.length) { chunk.forEach((c, k) => { c.tr = lines[k]; }); return; }
+  if (chunk.length === 1) { chunk[0].tr = lines.join(' ').trim(); return; }
+  const mid = chunk.length >> 1;
+  await translateGroup(chunk.slice(0, mid)); await translateGroup(chunk.slice(mid));
+}
+async function translateAll(cues, onProgress) {
+  let i = 0;
+  while (i < cues.length) {
+    let j = i, len = 0;
+    while (j < cues.length && len + cues[j].t.length + 1 < 1800) { len += cues[j].t.length + 1; j++; }
+    if (j === i) j = i + 1;
+    await translateGroup(cues.slice(i, j));
+    i = j; onProgress && onProgress(i / cues.length);
+  }
+}
+
+let adding = false;
+$('vAdd').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (adding) return;
+  const id = parseVideoId($('vUrl').value);
+  if (!id) { SL.toast('Link YouTube không hợp lệ'); return; }
+  if (!SL.token()) { SL.toast('Hãy thiết lập đồng bộ (tab Đồng bộ) trước'); SL.tab('settings'); return; }
+  adding = true; $('vAddBtn').disabled = true;
+  try {
+    renderList('Đang lấy phụ đề…');
+    let t;
+    try { t = await fetchYouTubeTranscript(id); }
+    catch (err) {
+      if (!SL.isApp && /Failed to fetch|NetworkError|Load failed/i.test(err.message))
+        throw new Error('Trình duyệt chặn lấy phụ đề trực tiếp. Hãy dùng app Android SubLingo, hoặc gửi video từ extension trên máy tính.');
+      throw err;
+    }
+    await translateAll(t.cues, p => renderList(`Đang dịch ${Math.round(p * 100)}%…`));
+    renderList('Đang lưu…');
+    const file = PREFIX + id + '.json';
+    const data = { app: 'sublingo-video', v: 1, id, title: t.title, lang: t.lang, kind: t.kind, tl: 'vi', added: Date.now(), cues: t.cues };
+    await SL.gh('/gists', SL.token(), { method: 'POST', body: JSON.stringify({ description: 'SubLingo video: ' + t.title.slice(0, 200), public: false, files: { [file]: { content: JSON.stringify(data) } } }) });
+    $('vUrl').value = '';
+    await refresh();
+    const v = videos.find(x => x.id === id);
+    if (v) { store('sublingo-vt-' + id, { updated: v.updated, data }); openVideo(v); }
+  } catch (err) {
+    renderList('✕ ' + err.message);
+  } finally { adding = false; $('vAddBtn').disabled = false; }
+});
+// App Android: chạm vào ô link thì tự dán link YouTube đang có trong bộ nhớ tạm
+$('vUrl').addEventListener('focus', async () => {
+  if ($('vUrl').value || !navigator.clipboard || !navigator.clipboard.readText) return;
+  try { const t = await navigator.clipboard.readText(); if (parseVideoId(t)) $('vUrl').value = t.trim(); } catch {}
+});
+
 async function getTranscript(v) {
   const key = 'sublingo-vt-' + v.id;
   const cached = load(key, null);
@@ -95,8 +206,61 @@ function loadYT() {
 
 const P = {
   v: null, data: null, cues: [], player: null, timer: 0, idx: -1, locked: null, lastT: 0,
-  mode: 'watch', loop: false, pauseEach: false, rate: 1, hideEn: false, hideVi: false, userScrollAt: 0
+  mode: 'watch', loop: false, pauseEach: false, rate: 1, hideEn: false, hideVi: false, userScrollAt: 0,
+  dub: false, dubLast: -1, dubSeq: 0, vol: null
 };
+
+/* ---------- lồng tiếng: đọc bản dịch từng câu bằng giọng Google, tự tăng tốc cho vừa câu, giảm tiếng gốc ---------- */
+const dubAudio = new Audio();
+const SILENT = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
+function splitTts(text, max = 180) {
+  const out = []; let rest = text.trim();
+  while (rest.length > max) {
+    let cut = Math.max(rest.lastIndexOf(', ', max), rest.lastIndexOf('. ', max));
+    if (cut < max * 0.4) cut = rest.lastIndexOf(' ', max);
+    if (cut <= 0) cut = max;
+    out.push(rest.slice(0, cut + 1).trim()); rest = rest.slice(cut + 1).trim();
+  }
+  if (rest) out.push(rest);
+  return out;
+}
+function duck(on) {
+  const pl = P.player; if (!pl || !pl.setVolume) return;
+  try {
+    if (on) { if (P.vol == null) P.vol = pl.getVolume(); pl.setVolume(Math.round((P.vol || 100) * 0.2)); }
+    else if (P.vol != null) { pl.setVolume(P.vol); P.vol = null; }
+  } catch {}
+}
+function dubStop() { P.dubSeq++; try { dubAudio.pause(); } catch {} duck(false); }
+async function dubSay(text, win) {
+  const seq = ++P.dubSeq;
+  const parts = splitTts(text);
+  const est = text.length / 14;
+  duck(true);
+  for (const part of parts) {
+    if (seq !== P.dubSeq) return;
+    await new Promise(resolve => {
+      dubAudio.onended = dubAudio.onerror = () => resolve();
+      dubAudio.onloadedmetadata = () => {
+        const total = parts.length === 1 && isFinite(dubAudio.duration) ? dubAudio.duration : est;
+        dubAudio.playbackRate = Math.min(2.2, Math.max(1.05, total / Math.max(0.6, win)));
+      };
+      dubAudio.src = SL.ttsUrl(part, 'vi');
+      dubAudio.play().catch(() => resolve());
+    });
+  }
+  if (seq === P.dubSeq) setTimeout(() => { if (seq === P.dubSeq) duck(false); }, 250);
+}
+function toggleDub(btn) {
+  P.dub = !P.dub;
+  btn.setAttribute('aria-pressed', P.dub);
+  if (P.dub) {
+    dubAudio.src = SILENT; dubAudio.play().catch(() => {}); // mở khoá phát âm thanh bằng lần chạm này
+    P.dubLast = -1;
+    if (!P.cues.some(c => c.tr)) SL.toast('Video này chưa có bản dịch để lồng tiếng');
+    else SL.toast('🎙 Đang lồng tiếng Việt');
+  } else dubStop();
+}
 
 function findIdx(t) {
   const c = P.cues; let lo = 0, hi = c.length - 1, ans = -1;
@@ -142,6 +306,7 @@ function closePlayer(fromPop) {
   savePos();
   clearInterval(P.timer); P.timer = 0;
   try { P.player && P.player.destroy(); } catch {}
+  dubStop(); P.dub = false;
   P.player = null; P.v = null; P.locked = null;
   $('player').hidden = true; $('player').innerHTML = '';
   document.body.classList.remove('playing');
@@ -162,6 +327,7 @@ function buildUI() {
   el.querySelector('.pscroll').remove();
   el.insertAdjacentHTML('beforeend', `
     <div class="ctrl" id="ctrl">
+      <button data-a="dub" class="dub" aria-pressed="${P.dub}">🎙 Lồng tiếng</button>
       <button data-a="prev" aria-label="Câu trước">⏮</button>
       <button data-a="replay" aria-label="Nghe lại câu">⟲ Câu</button>
       <button data-a="next" aria-label="Câu sau">⏭</button>
@@ -180,6 +346,7 @@ function buildUI() {
   $('ctrl').onclick = e => {
     const b = e.target.closest('[data-a]'); if (!b || b.tagName === 'SELECT') return;
     const a = b.dataset.a;
+    if (a === 'dub') toggleDub(b);
     if (a === 'prev') playCue(Math.max(0, P.idx - 1));
     if (a === 'next') playCue(Math.min(P.cues.length - 1, P.idx + 1));
     if (a === 'replay') playCue(Math.max(0, P.idx));
@@ -231,6 +398,17 @@ function tick() {
   const jumped = Math.abs(t - P.lastT) > 1.5;
   P.lastT = t;
   const i = findIdx(t);
+  if (P.dub) {
+    if (st !== 1 || jumped) { if (P.dubSeq && !dubAudio.paused) dubStop(); if (jumped) P.dubLast = -1; }
+    else if (i >= 0 && i !== P.dubLast) {
+      const c = P.cues[i];
+      P.dubLast = i;
+      if (c.tr && t - c.s < 1.5) {
+        const next = P.cues[i + 1];
+        dubSay(c.tr, ((next ? next.s : c.e + 1.5) - t) / (P.rate || 1));
+      }
+    }
+  }
   if (st === 1 && (P.loop || P.pauseEach)) {
     if (P.locked == null || jumped) P.locked = Math.max(0, i);
     const c = P.cues[P.locked];
