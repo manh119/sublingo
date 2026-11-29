@@ -1,6 +1,6 @@
 // Service worker: cho app mở được cả khi mất mạng. Trang chính lấy mạng trước (để luôn có bản mới), tệp tĩnh lấy bộ nhớ đệm trước.
-const CACHE = 'sublingo-v1';
-const SHELL = ['./', './index.html', './sync-core.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
+const CACHE = 'sublingo-v2';
+const SHELL = ['./', './index.html', './sync-core.js', './video.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

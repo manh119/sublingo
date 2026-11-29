@@ -90,6 +90,54 @@ textarea.in{min-height:90px}
 .modal{position:fixed;inset:0;background:rgba(5,8,18,.55);display:grid;place-items:center;padding:16px;z-index:8}
 .modal[hidden]{display:none}
 .modal>div{background:var(--paper);border-radius:18px;padding:20px;max-width:360px;width:100%}
+/* ---- video ---- */
+.vhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px}
+.vhead h2{margin:0;font-size:22px}
+.vcard{display:grid;grid-template-columns:132px minmax(0,1fr);gap:12px;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:10px;margin-top:10px;cursor:pointer;text-align:left;width:100%}
+.vcard img{width:132px;aspect-ratio:16/9;object-fit:cover;border-radius:10px;background:var(--soft)}
+.vcard b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:15px;line-height:1.35}
+.vcard small{color:var(--muted);font-size:13px;display:block;margin-top:4px}
+.vcard .bar{margin:6px 0 0;height:4px}
+.empty{background:var(--paper);border:1px dashed var(--line);border-radius:16px;padding:22px;text-align:center;color:var(--muted)}
+.empty b{color:var(--ink)}
+body.playing .top{display:none}
+#player{position:fixed;inset:0;background:var(--bg);z-index:5;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+#player[hidden]{display:none}
+.pbar{display:flex;align-items:center;gap:8px;padding:6px 10px;background:#000;color:#fff}
+.pbar button{background:none;border:0;color:#fff;min-width:44px;min-height:40px;font-size:15px;font-weight:600}
+.pbar .ttl{flex:1;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pv{position:relative;width:100%;aspect-ratio:16/9;background:#000;flex:none;max-height:42vh}
+.pv iframe,.pv>div{position:absolute;inset:0;width:100%;height:100%;border:0}
+.ctrl{display:flex;gap:6px;padding:8px 10px;overflow-x:auto;flex:none;scrollbar-width:none;border-bottom:1px solid var(--line);background:var(--paper)}
+.ctrl button,.ctrl select{flex:none;min-height:40px;min-width:44px;border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:4px 10px;font-size:14px;font-weight:600;color:var(--ink)}
+.ctrl button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.pmodes{display:flex;gap:6px;padding:8px 10px 0;flex:none}
+.pmodes button{flex:1;min-height:40px;border:1px solid var(--line);background:var(--paper);border-radius:99px;font-size:14px;font-weight:600}
+.pmodes button[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
+.pscroll{flex:1;overflow-y:auto;padding:10px 12px calc(20px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+.cur{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin-bottom:10px;min-height:96px}
+.cur .en{font-size:20px;line-height:1.5;font-weight:500}
+.cur .vi{color:var(--tr);margin-top:6px;font-size:16px}
+.cur .meta{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-bottom:6px}
+.wd{border-radius:5px;padding:1px 1px;cursor:pointer}
+.wd.on{background:var(--hl);color:var(--hlInk)}
+.wd.sv{color:var(--g2);text-decoration:underline dotted;text-underline-offset:4px}
+.line{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;padding:9px 6px;border-radius:12px;cursor:pointer}
+.line time{color:var(--muted);font-size:12px;padding-top:3px;font-variant-numeric:tabular-nums}
+.line .en{font-size:15px}.line .vi{color:var(--muted);font-size:14px}
+.line.act{background:var(--soft)}
+.line.act .en{font-weight:600}
+.hideEn .line .en,.hideEn .cur .en{filter:blur(6px)}
+.hideVi .line .vi,.hideVi .cur .vi{display:none}
+.dict textarea{width:100%;min-height:80px;margin-top:10px}
+.res{margin-top:10px;font-size:17px;line-height:1.6}
+.ok1{color:var(--g2);font-weight:600}.no1{color:var(--g0);text-decoration:line-through}.miss{color:var(--g0);border-bottom:2px solid var(--g0)}
+.score{font-size:28px;font-weight:800}
+.sheet{position:fixed;inset:0;z-index:7;background:rgba(5,8,18,.45);display:flex;align-items:flex-end}
+.sheet[hidden]{display:none}
+.sheetIn{background:var(--paper);width:100%;max-height:72vh;overflow-y:auto;border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.3)}
+.sheetIn .hw{font-size:26px;font-weight:800}
+.tagc{font-size:11px;background:var(--soft);border-radius:99px;padding:2px 8px;color:var(--muted);margin-left:6px;vertical-align:middle}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -100,14 +148,21 @@ textarea.in{min-height:90px}
     <div class="chips" id="chips"></div>
   </div>
   <nav>
-    <button data-tab="study" aria-selected="true">Ôn tập</button>
+    <button data-tab="videos" aria-selected="true">Video</button>
+    <button data-tab="study" aria-selected="false">Ôn tập</button>
     <button data-tab="list" aria-selected="false">Từ của tôi</button>
     <button data-tab="settings" aria-selected="false">Đồng bộ</button>
   </nav>
 </header>
 
 <main>
-  <section id="study">
+  <section id="videos">
+    <div class="vhead"><h2>Video của tôi</h2><button class="btn ghost" id="vRefresh">⟳ Làm mới</button></div>
+    <p class="note" id="vNote"></p>
+    <div id="vList"></div>
+  </section>
+
+  <section id="study" hidden>
     <div class="banner" id="setupBanner" hidden>Chưa kết nối với máy tính. <button id="goSetup">Thiết lập đồng bộ</button> để tự nhận từ bạn lưu từ extension.</div>
     <div class="modes" id="modes">
       <button data-mode="meaning">Nhìn từ → nhớ nghĩa</button>
@@ -169,6 +224,8 @@ textarea.in{min-height:90px}
 <div class="modal" id="modal" hidden><div><div id="modalText"></div><div class="acts" style="justify-content:flex-end"><button class="btn ghost" id="mNo">Huỷ</button><button class="btn" id="mYes" style="background:var(--g0)">Xoá</button></div></div></div>
 <div class="toast" id="toast"></div>
 
+<section id="player" hidden></section>
+<div class="sheet" id="sheet" hidden><div class="sheetIn" id="sheetIn"></div></div>
 <script src="sync-core.js"></script>
 <script>
 {
@@ -385,6 +442,29 @@ async function phon(w) {
   try { const r = await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(w)); if (!r.ok) return '';
     const e = (await r.json())[0]; return e.phonetic || ((e.phonetics || []).find(p => p.text) || {}).text || ''; } catch { return ''; }
 }
+// Tra từ trong ngữ cảnh câu. sentenceTr có sẵn (phụ đề đã dịch) thì dùng luôn, khỏi dịch lại.
+async function lookup(text, sentence, sentenceTr) {
+  text = text.trim(); sentence = (sentence || '').trim();
+  const single = !/\s/.test(text);
+  const [wt, st, ph] = await Promise.all([gt(text, true), sentence && !sentenceTr ? gt(sentence, false) : null, single ? phon(text.toLowerCase()) : '']);
+  const sTr = sentenceTr || (st ? st.text : '');
+  let meaning = wt.text, fromCtx = false;
+  if (sTr) {
+    const s = sTr.toLowerCase();
+    let best = null;
+    for (const c of [...wt.dict.flatMap(x => x.terms), wt.text]) if (c && c.length > 1 && s.includes(c.toLowerCase()) && (!best || c.length > best.length)) best = c;
+    if (best) { meaning = best; fromCtx = true; }
+  }
+  const meanings = wt.dict.filter(x => x.terms.length).map(x => x.pos + ': ' + x.terms.slice(0, 4).join(', ')).join(' | ');
+  return { key: text.toLowerCase(), word: text, phonetic: ph, meaning, fromCtx, meanings, sentence, sentenceTr: sTr, forms: [text.toLowerCase()] };
+}
+function saveFound(f, meaning, source) {
+  const old = words[f.key];
+  const { fromCtx, ...rest } = f;
+  putWord(normalize(f.key, { ...(old || {}), ...rest, meaning: meaning || f.meaning, source: source || (old && old.source),
+    forms: [...new Set([...(old && old.forms || []), ...f.forms])], srs: old ? old.srs : undefined, added: old ? old.added : Date.now() }));
+  stats();
+}
 let found = null;
 $('lookForm').addEventListener('submit', async e => {
   e.preventDefault();
@@ -392,17 +472,8 @@ $('lookForm').addEventListener('submit', async e => {
   if (!text) return;
   $('lBtn').disabled = true; $('lBtn').textContent = 'Đang tra…';
   try {
-    const single = !/\s/.test(text);
-    const [wt, st, ph] = await Promise.all([gt(text, true), sentence ? gt(sentence, false) : null, single ? phon(text.toLowerCase()) : '']);
-    let meaning = wt.text;
-    if (st) {
-      const s = st.text.toLowerCase();
-      let best = null;
-      for (const c of [...wt.dict.flatMap(x => x.terms), wt.text]) if (c && c.length > 1 && s.includes(c.toLowerCase()) && (!best || c.length > best.length)) best = c;
-      if (best) meaning = best;
-    }
-    const meanings = wt.dict.filter(x => x.terms.length).map(x => x.pos + ': ' + x.terms.slice(0, 4).join(', ')).join(' | ');
-    found = { key: text.toLowerCase(), word: text, phonetic: ph, meaning, meanings, sentence, sentenceTr: st ? st.text : '', forms: [text.toLowerCase()] };
+    found = await lookup(text, sentence);
+    const { meaning, meanings, phonetic: ph } = found, st = found.sentenceTr ? { text: found.sentenceTr } : null;
     const saved = !!words[found.key];
     $('lResult').innerHTML = `<div class="found" style="margin-top:10px"><b>${esc(text)}</b> <span style="color:var(--blue)">${esc(ph)}</span>
       <button class="say" style="margin:0 0 0 6px;min-height:36px" id="lSay">🔊</button>
@@ -412,9 +483,8 @@ $('lookForm').addEventListener('submit', async e => {
       <div class="acts"><button class="btn" id="lSave">${saved ? 'Cập nhật từ' : '+ Lưu từ'}</button></div></div>`;
     $('lSay').onclick = () => speak(text);
     $('lSave').onclick = () => {
-      const old = words[found.key];
-      putWord(normalize(found.key, { ...(old || {}), ...found, meaning: $('lMean').value.trim() || found.meaning, srs: old ? old.srs : undefined, added: old ? old.added : Date.now() }));
-      toast('Đã lưu “' + found.word + '”'); $('lResult').innerHTML = ''; $('lookForm').reset(); list(); stats();
+      saveFound(found, $('lMean').value.trim());
+      toast('Đã lưu “' + found.word + '”'); $('lResult').innerHTML = ''; $('lookForm').reset(); list();
     };
   } catch (err) { $('lResult').innerHTML = `<p class="note" style="margin-top:10px">${esc(err.message)}</p>`; }
   $('lBtn').disabled = false; $('lBtn').textContent = 'Tra nghĩa';
@@ -462,7 +532,8 @@ $('copyBtn').onclick = async () => {
 /* ---------- tabs + khởi động ---------- */
 function tab(name) {
   document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === name));
-  for (const s of ['study', 'list', 'settings']) $(s).hidden = s !== name;
+  for (const s of ['videos', 'study', 'list', 'settings']) $(s).hidden = s !== name;
+  if (name === 'videos' && window.SLVideo) SLVideo.showList();
   if (name === 'list') list();
   if (name === 'study' && !cur) build(false);
   scrollTo(0, 0);
@@ -474,6 +545,11 @@ document.addEventListener('keydown', e => {
   else if (flipped && /^[1-4]$/.test(e.key)) grade(+e.key - 1);
 });
 
+window.SL = {
+  lookup, saveFound, speak, toast, esc, escRe, tab,
+  token: () => token, gh: SubLingoSync.gh,
+  savedSet: () => { const s = new Set(); for (const w of Object.values(words)) { s.add(w.key); (w.forms || []).forEach(f => s.add(f)); } return s; }
+};
 syncUI(lastSync ? (lastSync.ok ? 'ok' : 'bad') : '', describeLast());
 build(false);
 sync();
@@ -481,5 +557,6 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 if (speechSynthesis && speechSynthesis.getVoices) speechSynthesis.getVoices();
 }
 </script>
+<script src="video.js"></script>
 </body>
 </html>

@@ -118,5 +118,5 @@
     return { count: Object.keys(merged.words).length, gistId: id };
   }
 
-  root.SubLingoSync = { merge, same, sync, wmod, FILE };
+  root.SubLingoSync = { merge, same, sync, wmod, gh, FILE, VIDEO_PREFIX: 'sublingo-video-' };
 })(typeof self !== 'undefined' ? self : globalThis);
